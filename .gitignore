@@ -1,0 +1,35 @@
+# Node
+node_modules/
+dist/
+build/
+npm-debug.log*
+.pnpm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Docker
+*.pid
+
+# Data / models (large, regenerated)
+ai-service/models/*.joblib
+scripts/synthetic_data/
+
+# Editor
+.vscode/
+.idea/
+.DS_Store
+
+# Logs
+*.log
+logs/
