@@ -11,6 +11,7 @@ const aiRoutes = require('./routes/ai.routes');
 const reportsRoutes = require('./routes/reports.routes');
 const auditRoutes = require('./routes/audit.routes');
 const reviewsRoutes = require('./routes/reviews.routes');
+const siteDetailRoutes = require('./routes/siteDetail.routes');
 
 const usersModel = require('./models/users');
 const sitesModel = require('./models/sites');
@@ -20,6 +21,9 @@ const paymentsModel = require('./models/payments');
 const ticketsModel = require('./models/tickets');
 const auditAnchorsModel = require('./models/auditAnchors');
 const pendingReviewsModel = require('./models/pendingReviews');
+const pvConfigsModel = require('./models/pvConfigs');
+const batteryConfigsModel = require('./models/batteryConfigs');
+const equipmentAssetsModel = require('./models/equipmentAssets');
 
 const errorHandler = require('./middleware/errorHandler');
 
@@ -32,7 +36,26 @@ function createApp(pool) {
   const app = express();
 
   app.use(helmet());
-  app.use(cors({ origin: env.corsOrigin }));
+  // corsOrigin may be a comma-separated list (e.g. the local dev origin
+  // plus a public demo deployment's origin); cors() accepts an array or
+  // a validator function, so split it once here rather than only ever
+  // trusting a single static origin.
+  const allowedOrigins = env.corsOrigin.split(',').map((o) => o.trim()).filter(Boolean);
+  app.use(cors({
+    origin: allowedOrigins.length > 1 ? allowedOrigins : allowedOrigins[0],
+  }));
+  // Chrome's Private Network Access check: when a page served over HTTPS
+  // (e.g. the Vercel-hosted dashboard) calls a private-network address
+  // (localhost, here, during this local demo deployment), the browser
+  // sends a preflight requesting this header before it will allow the
+  // real request through. Without it, the request hangs/blocks silently
+  // rather than failing with a clear CORS error.
+  app.use((req, res, next) => {
+    if (req.headers['access-control-request-private-network']) {
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+    }
+    next();
+  });
   app.use(express.json({ limit: '2mb' }));
   if (env.nodeEnv !== 'test') {
     app.use(morgan('tiny'));
@@ -48,6 +71,9 @@ function createApp(pool) {
     ticketsModel: ticketsModel(pool),
     auditAnchorsModel: auditAnchorsModel(pool),
     pendingReviewsModel: pendingReviewsModel(pool),
+    pvConfigsModel: pvConfigsModel(pool),
+    batteryConfigsModel: batteryConfigsModel(pool),
+    equipmentAssetsModel: equipmentAssetsModel(pool),
   };
 
   app.use('/', healthRoutes());
@@ -57,6 +83,7 @@ function createApp(pool) {
   app.use('/api', reportsRoutes(models));
   app.use('/api', auditRoutes(models));
   app.use('/api', reviewsRoutes(models));
+  app.use('/api', siteDetailRoutes(models));
 
   app.use((req, res) => res.status(404).json({ error: 'Not found' }));
   app.use(errorHandler);

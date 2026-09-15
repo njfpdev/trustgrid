@@ -1,7 +1,23 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
-import NavBar from '../components/NavBar';
+import Layout from '../components/Layout';
+import { Card, KpiCard, Badge, ErrorBanner, EmptyState } from '../components/ui';
+import { IconWallet, IconCreditCard, IconCheck, IconInbox } from '../components/icons';
+
+const CHANNEL_LABEL = {
+  agent_cash: 'Cash',
+  ussd: 'USSD',
+  mobile_money: 'Mobile money',
+  bank_transfer: 'Bank transfer',
+};
+
+function statusTone(status) {
+  if (status === 'completed') return 'success';
+  if (status === 'pending') return 'warning';
+  if (status === 'failed') return 'danger';
+  return 'neutral';
+}
 
 export default function Agent() {
   const { siteId, agentId } = useAuth();
@@ -30,71 +46,95 @@ export default function Agent() {
     }
   }
 
+  const stats = useMemo(() => {
+    const total = transactions.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const completed = transactions.filter((t) => t.status === 'completed').length;
+    return { total, count: transactions.length, completed };
+  }, [transactions]);
+
   return (
-    <div style={{ fontFamily: 'sans-serif' }}>
-      <NavBar title="Agent" />
-      <div style={{ padding: '0 24px', display: 'flex', gap: 40 }}>
-        <div style={{ minWidth: 280 }}>
-          <h3>Record a payment</h3>
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <input
-              placeholder="Customer ID"
-              value={form.customerId}
-              onChange={(e) => setForm({ ...form, customerId: e.target.value })}
-              required
-              style={{ padding: 8 }}
-            />
-            <input
-              type="number"
-              placeholder="Amount (NGN)"
-              value={form.amount}
-              onChange={(e) => setForm({ ...form, amount: e.target.value })}
-              required
-              min="1"
-              style={{ padding: 8 }}
-            />
-            <select
-              value={form.channel}
-              onChange={(e) => setForm({ ...form, channel: e.target.value })}
-              style={{ padding: 8 }}
-            >
-              <option value="agent_cash">Cash</option>
-              <option value="ussd">USSD</option>
-              <option value="mobile_money">Mobile money</option>
-              <option value="bank_transfer">Bank transfer</option>
-            </select>
-            {error && <div style={{ color: '#b00020', fontSize: 13 }}>{error}</div>}
-            <button type="submit" disabled={submitting} style={{ padding: 10, cursor: 'pointer' }}>
-              {submitting ? 'Recording...' : 'Record payment'}
+    <Layout title="Collections" subtitle="Record customer payments in the field">
+      <ErrorBanner>{error}</ErrorBanner>
+
+      <div className="grid grid-kpi" style={{ marginBottom: 24 }}>
+        <KpiCard label="Collected (this session)" value={`₦${stats.total.toLocaleString()}`} icon={IconWallet} tone="primary" />
+        <KpiCard label="Transactions" value={stats.count} icon={IconCreditCard} tone="info" />
+        <KpiCard label="Completed" value={stats.completed} icon={IconCheck} tone="success" />
+      </div>
+
+      <div className="grid" style={{ gridTemplateColumns: '320px 1fr' }}>
+        <Card title="Record a payment" desc="Logged against your assigned site">
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="field">
+              <label className="field-label">Customer ID</label>
+              <input
+                className="input"
+                placeholder="e.g. CUST-1042"
+                value={form.customerId}
+                onChange={(e) => setForm({ ...form, customerId: e.target.value })}
+                required
+              />
+            </div>
+            <div className="field">
+              <label className="field-label">Amount (NGN)</label>
+              <input
+                className="input"
+                type="number"
+                placeholder="0"
+                value={form.amount}
+                onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                required
+                min="1"
+              />
+            </div>
+            <div className="field">
+              <label className="field-label">Channel</label>
+              <select
+                className="select"
+                value={form.channel}
+                onChange={(e) => setForm({ ...form, channel: e.target.value })}
+              >
+                <option value="agent_cash">Cash</option>
+                <option value="ussd">USSD</option>
+                <option value="mobile_money">Mobile money</option>
+                <option value="bank_transfer">Bank transfer</option>
+              </select>
+            </div>
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? 'Recording…' : 'Record payment'}
             </button>
           </form>
-        </div>
+        </Card>
 
-        <div style={{ flex: 1 }}>
-          <h3>Recent transactions (this session)</h3>
-          {transactions.length === 0 && <p style={{ color: '#666', fontSize: 14 }}>No transactions recorded yet.</p>}
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-            <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '1px solid #eee' }}>
-                <th style={{ padding: 6 }}>Customer</th>
-                <th style={{ padding: 6 }}>Amount</th>
-                <th style={{ padding: 6 }}>Channel</th>
-                <th style={{ padding: 6 }}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transactions.map((t) => (
-                <tr key={t.payment_id} style={{ borderBottom: '1px solid #f5f5f5' }}>
-                  <td style={{ padding: 6 }}>{t.customer_id}</td>
-                  <td style={{ padding: 6 }}>₦{t.amount}</td>
-                  <td style={{ padding: 6 }}>{t.channel}</td>
-                  <td style={{ padding: 6 }}>{t.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Card title="Recent transactions" desc="This session only">
+          {transactions.length === 0 ? (
+            <EmptyState icon={IconInbox} title="No transactions yet" desc="Payments you record will appear here immediately." />
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                    <th>Channel</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {transactions.map((t) => (
+                    <tr key={t.payment_id}>
+                      <td className="mono">{t.customer_id}</td>
+                      <td className="mono">₦{Number(t.amount).toLocaleString()}</td>
+                      <td>{CHANNEL_LABEL[t.channel] || t.channel}</td>
+                      <td><Badge tone={statusTone(t.status)}>{t.status}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
       </div>
-    </div>
+    </Layout>
   );
 }

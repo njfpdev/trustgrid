@@ -27,6 +27,9 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-trustgrid}:${POSTGRES_PASSWORD:-trustgrid}@postgres:5432/${POSTGRES_DB:-trustgrid}
       AI_SERVICE_BASE_URL: http://ai-service:8000
+      # Comma-separated: local dev dashboard + the public Vercel demo
+      # deployment of the same dashboard, so both can call this API.
+      CORS_ORIGIN: http://localhost:5173,https://trustgrid-dashboard.vercel.app
     ports:
       - "4000:4000"
     depends_on:
@@ -67,6 +70,29 @@ services:
     volumes:
       - ../dashboard:/app
       - /app/node_modules
+
+  site-simulator:
+    build:
+      context: ../site_simulator
+    restart: unless-stopped
+    environment:
+      SIMULATOR_API_BASE_URL: http://api:4000
+      SIMULATOR_API_EMAIL: ${SIMULATOR_API_EMAIL:-operator@trustgrid.demo}
+      SIMULATOR_API_PASSWORD: ${SIMULATOR_API_PASSWORD:-password123}
+      SIMULATOR_MAX_RPS: ${SIMULATOR_MAX_RPS:-20}
+      SIMULATOR_MAX_BUFFER: ${SIMULATOR_MAX_BUFFER:-500}
+      SIMULATOR_CONTROL_SECRET: ${SIMULATOR_CONTROL_SECRET:-}
+    # Published bound to the host loopback only (127.0.0.1), per the build
+    # spec's security note: this server can inject data into the real
+    # system, so it should not be reachable from the LAN/venue WiFi by
+    # default. Set SIMULATOR_CONTROL_SECRET and change this binding
+    # deliberately if it ever needs to be reachable beyond this machine.
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      - api
+    volumes:
+      - ../site_simulator:/app
 
 volumes:
   trustgrid_pgdata:

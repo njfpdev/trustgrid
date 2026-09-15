@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { ErrorBanner } from '../components/ui';
 
 const ROLE_HOME = {
   household: '/household',
@@ -34,31 +35,52 @@ export default function Login() {
   }
 
   return (
-    <div style={{ maxWidth: 360, margin: '80px auto', fontFamily: 'sans-serif' }}>
-      <h1 style={{ fontSize: 22 }}>TrustGrid</h1>
-      <p style={{ color: '#666', fontSize: 14 }}>Sign in to your role-scoped dashboard.</p>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={{ padding: 8 }}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          style={{ padding: 8 }}
-        />
-        {error && <div style={{ color: '#b00020', fontSize: 13 }}>{error}</div>}
-        <button type="submit" disabled={submitting} style={{ padding: 10, cursor: 'pointer' }}>
-          {submitting ? 'Signing in...' : 'Sign in'}
-        </button>
-      </form>
+    <div className="auth-screen">
+      <div className="auth-card">
+        <div className="auth-mark">TG</div>
+        <div className="auth-title">TrustGrid</div>
+        <p className="auth-subtitle">Sign in to your role-scoped dashboard.</p>
+
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <div className="field">
+            <label className="field-label" htmlFor="email">Email</label>
+            <input
+              id="email"
+              className="input"
+              type="email"
+              placeholder="you@trustgrid.demo"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              required
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="password">Password</label>
+            <input
+              id="password"
+              className="input"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </div>
+
+          <ErrorBanner>{error}</ErrorBanner>
+
+          <button type="submit" className="btn btn-primary" disabled={submitting} style={{ marginTop: 4 }}>
+            {submitting ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+
+        <div className="auth-demo-hint">
+          Demo accounts (password <code>password123</code>): <code>household</code>, <code>agent</code>,{' '}
+          <code>operator</code>, <code>regulator</code>, <code>investor</code>, <code>admin</code>@trustgrid.demo
+        </div>
+      </div>
     </div>
   );
 }

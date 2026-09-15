@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TrustGrid — Live Site Simulator Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f19; --panel: #131a2b; --panel-2: #1a2338; --border: #253150;
+    --text: #eef1f8; --muted: #9aa4c0; --primary: #6366f1; --success: #10b981;
+    --danger: #ef4444; --warning: #f59e0b; --info: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: 'Inter', system-ui, sans-serif; background: var(--bg);
+    color: var(--text); padding: 28px 32px 60px;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg, #6366f1, #38bdf8);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 700; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  a.link-btn {
+    color: var(--info); text-decoration: none; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; background: var(--panel);
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  a.link-btn:hover { border-color: var(--info); }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+  .panel h2 .sub { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .panel h2 svg { flex-shrink: 0; opacity: .85; }
+
+  .controls-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 13.5px; font-weight: 600; border-radius: 9px; border: none;
+    padding: 10px 18px; cursor: pointer; transition: transform .05s ease, opacity .15s ease;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-start { background: var(--success); color: #04140d; }
+  .btn-stop { background: var(--danger); color: #240707; }
+  .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-tamper { background: var(--warning); color: #241804; }
+  .btn-payment { background: var(--primary); color: #fff; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600;
+    padding: 5px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .dot.on { background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .dot.off { background: var(--danger); }
+
+  .speed-row { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px; }
+  input[type=range] { flex: 1; accent-color: var(--primary); }
+  .speed-value { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); min-width: 130px; }
+
+  /* -- Topology diagram -- */
+  #topology-wrap { overflow-x: auto; }
+  .topo-node text { font-family: 'Inter', system-ui, sans-serif; }
+  .topo-node-label { font-size: 12px; font-weight: 700; fill: var(--text); }
+  .topo-node-sub { font-size: 9.5px; fill: var(--muted); }
+  .topo-site-label { font-size: 10.5px; font-weight: 600; fill: var(--text); }
+  .topo-pill-bg { fill: var(--panel-2); stroke: var(--border); stroke-width: 1.5; }
+  .topo-pill-bg.hub { stroke: var(--primary); }
+  .topo-pill-bg.on { stroke: var(--success); }
+  .topo-icon-badge { fill: rgba(255,255,255,0.06); }
+  .topo-link { stroke: var(--border); stroke-width: 2; fill: none; }
+  .topo-link.live { stroke: var(--success); stroke-dasharray: 5 5; animation: dash-flow 0.8s linear infinite; }
+  .topo-link.dim { stroke: var(--border); opacity: 0.5; }
+  @keyframes dash-flow { to { stroke-dashoffset: -20; } }
+  .topo-dot { r: 4; }
+  .topo-dot.on { fill: var(--success); }
+  .topo-dot.off { fill: var(--muted); opacity: 0.5; }
+  .topo-site-node { cursor: default; }
+  .topo-legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .topo-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+  .sites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .site-card {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    transition: border-color .2s ease, opacity .2s ease;
+  }
+  .site-card.inactive { opacity: 0.55; }
+  .site-card.active { border-color: rgba(16,185,129,.4); }
+  .site-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 2px; }
+  .site-card-title { display: flex; align-items: center; gap: 8px; }
+  .site-icon {
+    width: 26px; height: 26px; border-radius: 8px; background: rgba(99,102,241,.15); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; color: var(--info);
+  }
+  .site-card h3 { margin: 0; font-size: 14px; }
+  .site-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .site-meta .sep { opacity: .5; }
+  .kv { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,0.06); }
+  .kv span:first-child { color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .kv .mono { font-variant-numeric: tabular-nums; }
+  .badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+  .badge.tamper { background: rgba(239,68,68,.18); color: #fca5a5; }
+  .badge.buffer { background: rgba(245,158,11,.18); color: #fcd34d; }
+  .badge.on { background: rgba(16,185,129,.18); color: #6ee7b7; }
+  .badge.off { background: rgba(154,164,192,.15); color: var(--muted); }
+  .site-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .site-actions button { flex: 1; padding: 8px 6px; font-size: 12px; justify-content: center; }
+
+  /* Toggle switch */
+  .switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-track {
+    position: absolute; inset: 0; background: var(--border); border-radius: 999px; cursor: pointer;
+    transition: background .2s ease;
+  }
+  .switch-track::before {
+    content: ""; position: absolute; height: 16px; width: 16px; left: 3px; top: 3px;
+    background: white; border-radius: 50%; transition: transform .2s ease;
+  }
+  .switch input:checked + .switch-track { background: var(--success); }
+  .switch input:checked + .switch-track::before { transform: translateX(16px); }
+  .switch input:disabled + .switch-track { opacity: 0.5; cursor: not-allowed; }
+
+  .empty { color: var(--muted); font-size: 13px; padding: 20px; text-align: center; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--panel-2); border: 1px solid var(--border);
+    padding: 10px 16px; border-radius: 9px; font-size: 12.5px; opacity: 0; transform: translateY(8px);
+    transition: all .25s ease; pointer-events: none; z-index: 10; display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#04101f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />
+      </svg>
+    </div>
+    <div>
+      <h1>Live Mini-Grid Site Simulator</h1>
+      <p>Standalone client of the TrustGrid ingestion API — generates realistic telemetry so the dashboard has live data to show.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="status-pill" class="status-pill"><span class="dot off" id="status-dot"></span><span id="status-text">stopped</span></span>
+    <a class="link-btn" href="http://localhost:5173" target="_blank" rel="noopener">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      Open TrustGrid Dashboard →
+    </a>
+  </div>
+</header>
+
+<div class="panel">
+  <h2>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"/><path d="M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/></svg>
+    How this connects <span class="sub">— live view of every service in the chain, and whether data is actually flowing between them</span>
+  </h2>
+  <div id="topology-wrap">
+    <svg id="topology" width="100%" height="260" viewBox="0 0 1000 260" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+  <div class="topo-legend">
+    <span><svg width="10" height="10"><circle cx="5" cy="5" r="5" fill="#10b981"/></svg> live / transmitting</span>
+    <span><svg width="10" height="10"><circle cx="5" cy="5" r="5" fill="#9aa4c0" opacity="0.5"/></svg> idle / off</span>
+    <span>Solid glowing line = data actively flowing this second</span>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
+    Simulation control
+  </h2>
+  <div class="controls-row">
+    <button class="btn-start" id="btn-start">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Start all
+    </button>
+    <button class="btn-stop" id="btn-stop">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+      Stop all
+    </button>
+    <div class="speed-row">
+      <label for="speed" style="font-size:12.5px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 13 15 10M9 3h6"/></svg>
+        Speed
+      </label>
+      <input type="range" id="speed" min="1" max="60" step="1" value="10" />
+      <span class="speed-value" id="speed-value">10× — 1 day ≈ 2.4 min</span>
+    </div>
+    <button class="btn-secondary" id="btn-apply-speed">Apply speed</button>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-8a2 2 0 0 1 2-2h2M9 21V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v12M17 21v-5a2 2 0 0 1 2-2h2"/></svg>
+    Sites (<span id="site-count">0</span>) <span class="sub">— flip a site's switch to turn just that site on or off</span>
+  </h2>
+  <div id="sites-grid" class="sites-grid">
+    <div class="empty">Loading site status…</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_BASE = window.location.origin;
+const SECRET_HEADER = 'X-Simulator-Secret';
+const secret = new URLSearchParams(window.location.search).get('secret') || '';
+let lastData = null;
+
+// ---------------------------------------------------------------------------
+// Small inline icon set (no external dependency) reused across the topology
+// diagram and the site cards, so every service and every stat on screen has
+// a recognisable glyph rather than plain text.
+// ---------------------------------------------------------------------------
+const ICONS = {
+  simulator: '<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><circle cx="7" cy="7.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="7" cy="16.5" r="0.8" fill="currentColor" stroke="none"/>',
+  database: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.66 3.58 3 8 3s8-1.34 8-3v-13"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/>',
+  ai: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/><circle cx="9.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="12" r="1" fill="currentColor" stroke="none"/>',
+  dashboard: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 13l3-3 2.5 2.5L17 8"/>',
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>',
+  battery: '<rect x="2.5" y="7" width="17" height="10" rx="1.8"/><path d="M21.5 10.5v3"/>',
+  bolt: '<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18h-10.5Z"/>',
+  alert: '<path d="M10.3 3.86 1.8 18a1.5 1.5 0 0 0 1.3 2.25h17.8a1.5 1.5 0 0 0 1.3-2.25L13.7 3.86a1.5 1.5 0 0 0-2.6 0Z"/><path d="M12 9v4M12 16.2v.1"/>',
+  cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 6v0M18 18v0"/>',
+  buffer: '<path d="M3 7l9-4 9 4-9 4-9-4Z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>',
+};
+function icon(name, size = 14, extra = '') {
+  const body = ICONS[name] || '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${body}</svg>`;
+}
+// SVG-namespace variant for embedding inside the topology <svg> (foreignObject-free, pure nested <svg>).
+function iconNS(name, x, y, size, color) {
+  const body = ICONS[name] || '';
+  return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+
+function toast(msg, iconName) {
+  const t = document.getElementById('toast');
+  t.innerHTML = (iconName ? icon(iconName, 14) : '') + `<span>${msg}</span>`;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+async function apiPost(path, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (secret) headers[SECRET_HEADER] = secret;
+  const resp = await fetch(API_BASE + path, { method: 'POST', headers, body: JSON.stringify(body || {}) });
+  if (!resp.ok) {
+    const detail = await resp.json().catch(() => ({}));
+    toast('Error: ' + (detail.detail || resp.status), 'alert');
+    throw new Error('request failed');
+  }
+  return resp.json();
+}
+
+async function fetchStatus() {
+  try {
+    const resp = await fetch(API_BASE + '/simulate/status');
+    const data = await resp.json();
+    lastData = data;
+    render(data);
+  } catch (e) {
+    // API not reachable yet - keep last render, try again next tick
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Topology diagram: every site -> Site Simulator -> TrustGrid API -> fans out
+// to Database, AI Service and Dashboard - the actual services that make up
+// the platform (see infra/docker-compose.yml). Each node carries its own
+// icon and each link animates only while data is really flowing across it,
+// so the whole chain is visible at a glance rather than a black box.
+// ---------------------------------------------------------------------------
+
+function pill(x, y, w, h, tone) {
+  return `<rect class="topo-pill-bg${tone ? ' ' + tone : ''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" />`;
+}
+
+function serviceNode(x, y, w, h, iconName, label, sub, tone) {
+  return `
+    <g transform="translate(${x}, ${y})">
+      ${pill(0, 0, w, h, tone)}
+      <rect class="topo-icon-badge" x="8" y="${h / 2 - 12}" width="24" height="24" rx="7" />
+      ${iconNS(iconName, 12, h / 2 - 8, 16, tone === 'on' ? '#6ee7b7' : '#9aa4c0')}
+      <text class="topo-node-label" x="40" y="${h / 2 - 3}">${label}</text>
+      <text class="topo-node-sub" x="40" y="${h / 2 + 12}">${sub}</text>
+    </g>`;
+}
+
+function renderTopology(data) {
+  const svg = document.getElementById('topology');
+  const sites = Object.entries(data.sites || {});
+  const anyActive = sites.some(([, s]) => s.active);
+  const authOk = !!data.transmitter?.authenticated;
+  const bufferTotal = Object.values(data.transmitter?.buffers || {}).reduce((s, b) => s + (b.depth || 0), 0);
+
+  const hubX = 350, hubY = 108, hubW = 168, hubH = 46;
+  const apiX = 590, apiY = 108, apiW = 150, apiH = 46;
+  const fanX = 830, fanW = 150, fanH = 42;
+  const dashY = 30, aiY = 108, dbY = 186;
+
+  const siteColX = 20;
+  const rowGap = sites.length > 0 ? Math.min(34, 220 / sites.length) : 34;
+  const startY = 130 - ((sites.length - 1) * rowGap) / 2;
+
+  let siteNodes = '';
+  let siteLinks = '';
+  sites.forEach(([siteId, s], i) => {
+    const y = startY + i * rowGap;
+    const active = !!s.active;
+    siteNodes += `
+      <g class="topo-site-node" transform="translate(${siteColX}, ${y - 9})">
+        ${iconNS('sun', 0, 0, 14, active ? '#fcd34d' : '#5b6478')}
+        <circle class="topo-dot ${active ? 'on' : 'off'}" cx="20" cy="7" r="3.5" />
+        <text class="topo-site-label" x="28" y="10" dominant-baseline="middle">${(s.name || siteId).slice(0, 20)}</text>
+      </g>`;
+    const midX = (siteColX + 150 + hubX) / 2;
+    siteLinks += `
+      <path class="topo-link ${active ? 'live' : 'dim'}"
+        d="M ${siteColX + 150} ${y} C ${midX} ${y}, ${midX} ${hubY + hubH / 2}, ${hubX} ${hubY + hubH / 2}" />`;
+  });
+
+  const hubToApi = `M ${hubX + hubW} ${hubY + hubH / 2} L ${apiX} ${apiY + apiH / 2}`;
+  const apiCenterX = apiX + apiW, apiCenterY = apiY + apiH / 2;
+  const apiToDash = `M ${apiCenterX} ${apiCenterY} C ${(apiCenterX + fanX) / 2} ${apiCenterY}, ${(apiCenterX + fanX) / 2} ${dashY + fanH / 2}, ${fanX} ${dashY + fanH / 2}`;
+  const apiToAi = `M ${apiCenterX} ${apiCenterY} L ${fanX} ${aiY + fanH / 2}`;
+  const apiToDb = `M ${apiCenterX} ${apiCenterY} C ${(apiCenterX + fanX) / 2} ${apiCenterY}, ${(apiCenterX + fanX) / 2} ${dbY + fanH / 2}, ${fanX} ${dbY + fanH / 2}`;
+
+  svg.innerHTML = `
+    ${siteLinks}
+    <path class="topo-link ${anyActive ? 'live' : 'dim'}" d="${hubToApi}" />
+    <path class="topo-link ${authOk ? 'live' : 'dim'}" d="${apiToDash}" />
+    <path class="topo-link ${authOk ? 'live' : 'dim'}" d="${apiToAi}" />
+    <path class="topo-link ${authOk ? 'live' : 'dim'}" d="${apiToDb}" />
+
+    ${siteNodes}
+
+    ${serviceNode(hubX, hubY, hubW, hubH, 'simulator', 'Site Simulator', `${sites.filter(([, s]) => s.active).length}/${sites.length} sites live`, anyActive ? 'on' : 'hub')}
+    ${serviceNode(apiX, apiY, apiW, apiH, 'server', 'TrustGrid API', authOk ? 'authenticated' : 'connecting…', authOk ? 'on' : '')}
+    ${serviceNode(fanX, dashY, fanW, fanH, 'dashboard', 'Dashboard', 'React UI · :5173', authOk ? 'on' : '')}
+    ${serviceNode(fanX, aiY, fanW, fanH, 'ai', 'AI Service', 'FastAPI · :8000', authOk ? 'on' : '')}
+    ${serviceNode(fanX, dbY, fanW, fanH, 'database', 'Database', bufferTotal > 0 ? `${bufferTotal} queued` : 'TimescaleDB', authOk ? 'on' : '')}
+  `;
+}
+
+function render(data) {
+  const dot = document.getElementById('status-dot');
+  const text = document.getElementById('status-text');
+  dot.className = 'dot ' + (data.running ? 'on' : 'off');
+  text.textContent = data.running ? 'running' : 'stopped';
+
+  const sites = Object.entries(data.sites || {});
+  document.getElementById('site-count').textContent = sites.length;
+
+  renderTopology(data);
+
+  const grid = document.getElementById('sites-grid');
+  if (sites.length === 0) {
+    grid.innerHTML = '<div class="empty">No sites configured. Check sites.yaml.</div>';
+    return;
+  }
+
+  grid.innerHTML = sites.map(([siteId, s]) => {
+    const lr = s.last_reading || {};
+    const active = !!s.active;
+    return `
+    <div class="site-card ${active ? 'active' : 'inactive'}">
+      <div class="site-card-head">
+        <div class="site-card-title">
+          <div class="site-icon">${icon('sun', 15)}</div>
+          <h3>${s.name || siteId}</h3>
+        </div>
+        <label class="switch" title="${active ? 'Turn this site off' : 'Turn this site on'}">
+          <input type="checkbox" ${active ? 'checked' : ''} onchange="toggleSite('${siteId}', this.checked)" />
+          <span class="switch-track"></span>
+        </label>
+      </div>
+      <div class="site-meta">
+        ${icon('bolt', 12)} ${s.capacity_kw}kW capacity <span class="sep">·</span>
+        ${s.base_load_kw}kW base load <span class="sep">·</span>
+        ${icon('battery', 12)} ${s.battery_capacity_kwh}kWh battery
+      </div>
+      <div class="kv"><span>Status</span><span><span class="badge ${active ? 'on' : 'off'}">${active ? 'transmitting' : 'off'}</span></span></div>
+      <div class="kv"><span>${icon('battery', 12)} Battery SoC</span><span class="mono">${s.soc_pct}%</span></div>
+      <div class="kv"><span>Sim time</span><span class="mono">day ${s.sim_day}, ${s.sim_hour_of_day}h</span></div>
+      <div class="kv"><span>${icon('sun', 12)} Last kWh produced</span><span class="mono">${lr.kwh_produced ?? '—'}</span></div>
+      <div class="kv"><span>${icon('bolt', 12)} Last kWh consumed</span><span class="mono">${lr.kwh_consumed ?? '—'}</span></div>
+      <div class="kv"><span>${icon('cloud', 12)} Cloud factor</span><span class="mono">${s.cloud_factor}</span></div>
+      <div class="kv">
+        <span>${icon('buffer', 12)} Retry buffer</span>
+        <span class="mono">${s.buffer_depth} ${s.buffer_depth > 0 ? '<span class=\"badge buffer\">pending</span>' : ''}</span>
+      </div>
+      ${s.tamper_count > 0 ? `<div class="kv"><span>${icon('alert', 12)} Tamper events</span><span class="badge tamper">${s.tamper_count}</span></div>` : ''}
+      <div class="site-actions">
+        <button class="btn-tamper" onclick="injectTamper('${siteId}')">${icon('alert', 14)} Inject Tamper</button>
+        <button class="btn-payment" onclick="injectPayment('${siteId}')">${icon('cash', 14)} Inject Payment</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function toggleSite(siteId, turnOn) {
+  const path = turnOn ? '/simulate/start' : '/simulate/stop';
+  await apiPost(path, { site_ids: [siteId] });
+  toast((turnOn ? 'Started ' : 'Stopped ') + siteId.slice(0, 8), 'bolt');
+  fetchStatus();
+}
+
+async function injectTamper(siteId) {
+  await apiPost('/simulate/inject-tamper', { site_id: siteId });
+  toast('Tamper event injected for ' + siteId.slice(0, 8), 'alert');
+}
+
+async function injectPayment(siteId) {
+  const amount = 500 + Math.round(Math.random() * 2500);
+  const channels = ['bank_transfer', 'ussd', 'agent_cash'];
+  const channel = channels[Math.floor(Math.random() * channels.length)];
+  await apiPost('/simulate/inject-payment', { site_id: siteId, amount, channel });
+  toast(`Payment ₦${amount} (${channel}) injected`, 'cash');
+}
+
+document.getElementById('btn-start').addEventListener('click', async () => {
+  await apiPost('/simulate/start', {});
+  toast('All sites started', 'bolt');
+  fetchStatus();
+});
+document.getElementById('btn-stop').addEventListener('click', async () => {
+  await apiPost('/simulate/stop', {});
+  toast('All sites stopped', 'bolt');
+  fetchStatus();
+});
+
+const speedInput = document.getElementById('speed');
+const speedValue = document.getElementById('speed-value');
+function describeSpeed(v) {
+  const dayMinutes = (1440 / v / 60).toFixed(1);
+  return `${v}× — 1 day ≈ ${dayMinutes} min`;
+}
+speedInput.addEventListener('input', () => { speedValue.textContent = describeSpeed(speedInput.value); });
+document.getElementById('btn-apply-speed').addEventListener('click', async () => {
+  await apiPost('/simulate/set-speed', { factor: Number(speedInput.value) });
+  toast('Speed set to ' + speedInput.value + '×', 'bolt');
+});
+
+fetchStatus();
+setInterval(fetchStatus, 2000);
+</script>
+</body>
+</html>

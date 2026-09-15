@@ -7,6 +7,8 @@ import Agent from './pages/Agent';
 import Operator from './pages/Operator';
 import Regulator from './pages/Regulator';
 import Investor from './pages/Investor';
+import SitesPortfolio from './pages/SitesPortfolio';
+import SiteDetail from './pages/SiteDetail';
 
 export default function App() {
   return (
@@ -33,6 +35,14 @@ export default function App() {
           <Route
             path="/investor"
             element={<RoleRoute allowedRoles={['investor']}><Investor /></RoleRoute>}
+          />
+          <Route
+            path="/operator/sites"
+            element={<RoleRoute allowedRoles={['operator', 'admin', 'investor', 'regulator']}><SitesPortfolio /></RoleRoute>}
+          />
+          <Route
+            path="/operator/sites/:siteId"
+            element={<RoleRoute allowedRoles={['operator', 'admin', 'investor', 'regulator']}><SiteDetail /></RoleRoute>}
           />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>

@@ -50,6 +50,16 @@ export const api = {
   rejectReview: (reviewId) => request(`/api/reviews/${reviewId}/reject`, { method: 'POST' }),
 
   triggerAudit: (payload) => request('/api/audit/anchor', { method: 'POST', body: payload }),
+
+  // Phase 6: per-site multi-dashboard technical detail + portfolio analytics
+  getTechnicalProfile: (siteId) => request(`/api/sites/${siteId}/technical-profile`),
+  getPvConfig: (siteId) => request(`/api/sites/${siteId}/pv-config`),
+  getBattery: (siteId) => request(`/api/sites/${siteId}/battery`),
+  getElectrical: (siteId) => request(`/api/sites/${siteId}/electrical`),
+  getEquipment: (siteId) => request(`/api/sites/${siteId}/equipment`),
+  getHistorical: (siteId, period = 'hour') => request(`/api/sites/${siteId}/historical?period=${period}`),
+  getPortfolioSummary: () => request('/api/portfolio/summary'),
+  getPortfolioComparison: () => request('/api/portfolio/comparison'),
 };
 
 export { getToken };

@@ -1,0 +1,122 @@
+time_acceleration: 10
+sites:
+- site_id: 2f6a1629-b085-407a-ab98-9abb71931c6e
+  meter_id: c480eb97-58da-459c-b96d-c145e3871ea9
+  name: Sabon Gari Market Cluster
+  capacity_kw: 30
+  base_load_kw: 10
+  battery_capacity_kwh: 60
+  min_reserve_pct: 20
+  initial_soc_pct: 55
+  payment_avg_interval_min: 20
+  payment_avg_amount: 1800
+  tamper_probability: 0.002
+  customer_pool:
+  - CUST-SGMC-1
+  - CUST-SGMC-2
+  - CUST-SGMC-3
+  - CUST-SGMC-4
+  - CUST-SGMC-5
+  - CUST-SGMC-6
+  - CUST-SGMC-7
+  - CUST-SGMC-8
+- site_id: 25fc91a7-0571-47f5-a54a-93af761c0ce2
+  meter_id: ea256cc6-a1a5-492c-aa6d-e09fed50738f
+  name: Riverside Fishing Community
+  capacity_kw: 8
+  base_load_kw: 6
+  battery_capacity_kwh: 15
+  min_reserve_pct: 20
+  initial_soc_pct: 45
+  payment_avg_interval_min: 35
+  payment_avg_amount: 900
+  tamper_probability: 0.002
+  customer_pool:
+  - CUST-RFC-1
+  - CUST-RFC-2
+  - CUST-RFC-3
+  - CUST-RFC-4
+  - CUST-RFC-5
+  - CUST-RFC-6
+  - CUST-RFC-7
+  - CUST-RFC-8
+- site_id: 3aeaf49f-294e-455c-aeb8-4161b9428dbd
+  meter_id: eaa0d273-4aa6-4078-9406-7a70e9a696e3
+  name: Tudun Wada Residential Feeder
+  capacity_kw: 18
+  base_load_kw: 7
+  battery_capacity_kwh: 35
+  min_reserve_pct: 20
+  initial_soc_pct: 60
+  payment_avg_interval_min: 15
+  payment_avg_amount: 1200
+  tamper_probability: 0.002
+  customer_pool:
+  - CUST-TWRF-1
+  - CUST-TWRF-2
+  - CUST-TWRF-3
+  - CUST-TWRF-4
+  - CUST-TWRF-5
+  - CUST-TWRF-6
+  - CUST-TWRF-7
+  - CUST-TWRF-8
+- site_id: d580f1b6-1600-4c0a-bbda-a9c686549aec
+  meter_id: ba722fb5-16ae-4f16-bfee-0cc623743218
+  name: Zango Agro-Processing Hub
+  capacity_kw: 40
+  base_load_kw: 22
+  battery_capacity_kwh: 80
+  min_reserve_pct: 20
+  initial_soc_pct: 65
+  payment_avg_interval_min: 30
+  payment_avg_amount: 3500
+  tamper_probability: 0.002
+  customer_pool:
+  - CUST-ZAPH-1
+  - CUST-ZAPH-2
+  - CUST-ZAPH-3
+  - CUST-ZAPH-4
+  - CUST-ZAPH-5
+  - CUST-ZAPH-6
+  - CUST-ZAPH-7
+  - CUST-ZAPH-8
+- site_id: 8bd777f4-eda5-4cd2-b1a5-f5d5c95a5e0e
+  meter_id: a12d6d9f-7905-4fd2-90f9-dd612c9ea266
+  name: Unguwar Rimi Primary Health Centre
+  capacity_kw: 12
+  base_load_kw: 4
+  battery_capacity_kwh: 30
+  min_reserve_pct: 20
+  initial_soc_pct: 70
+  payment_avg_interval_min: 40
+  payment_avg_amount: 1600
+  tamper_probability: 0.002
+  customer_pool:
+  - CUST-URPH-1
+  - CUST-URPH-2
+  - CUST-URPH-3
+  - CUST-URPH-4
+  - CUST-URPH-5
+  - CUST-URPH-6
+  - CUST-URPH-7
+  - CUST-URPH-8
+- site_id: 56bbce16-d7a7-4ab0-a140-e50df23a9be5
+  meter_id: 0d7f92b2-9123-4dfb-bf50-80c0a2188c49
+  name: Hayin Banki Cold-Storage Depot
+  capacity_kw: 22
+  base_load_kw: 13
+  battery_capacity_kwh: 45
+  min_reserve_pct: 20
+  initial_soc_pct: 55
+  payment_avg_interval_min: 25
+  payment_avg_amount: 2200
+  tamper_probability: 0.002
+  customer_pool:
+  - CUST-HBCD-1
+  - CUST-HBCD-2
+  - CUST-HBCD-3
+  - CUST-HBCD-4
+  - CUST-HBCD-5
+  - CUST-HBCD-6
+  - CUST-HBCD-7
+  - CUST-HBCD-8

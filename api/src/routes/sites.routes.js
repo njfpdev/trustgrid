@@ -9,6 +9,30 @@ const readingRowSchema = z.object({
   kwhProduced: z.number({ invalid_type_error: 'kwhProduced must be numeric' }).finite(),
   kwhConsumed: z.number({ invalid_type_error: 'kwhConsumed must be numeric' }).finite().default(0),
   tamperFlag: z.boolean().optional().default(false),
+  // Phase 6: optional electrical/environmental telemetry. Absent on any
+  // caller still sending the original kWh-only shape - see
+  // readingsModel.insertBatch / ELECTRICAL_COLUMNS for the NULL fallback.
+  voltageV: z.number().finite().optional(),
+  currentA: z.number().finite().optional(),
+  frequencyHz: z.number().finite().optional(),
+  powerFactor: z.number().finite().optional(),
+  reactivePowerKvar: z.number().finite().optional(),
+  apparentPowerKva: z.number().finite().optional(),
+  phaseAVoltageV: z.number().finite().optional(),
+  phaseBVoltageV: z.number().finite().optional(),
+  phaseCVoltageV: z.number().finite().optional(),
+  phaseACurrentA: z.number().finite().optional(),
+  phaseBCurrentA: z.number().finite().optional(),
+  phaseCCurrentA: z.number().finite().optional(),
+  socPct: z.number().finite().optional(),
+  batteryPowerKw: z.number().finite().optional(),
+  panelTempC: z.number().finite().optional(),
+  ambientTempC: z.number().finite().optional(),
+  irradianceWm2: z.number().finite().optional(),
+  gridAvailable: z.boolean().optional(),
+  faultType: z.string().optional(),
+  generationKw: z.number().finite().optional(),
+  loadKw: z.number().finite().optional(),
 });
 
 const batchSchema = z.object({
@@ -70,6 +94,15 @@ function sitesRoutes({ readingsModel, paymentsModel, ticketsModel, sitesModel })
           kwhProduced: r.kwhProduced,
           kwhConsumed: r.kwhConsumed,
           tamperFlag: r.tamperFlag,
+          voltageV: r.voltageV, currentA: r.currentA, frequencyHz: r.frequencyHz,
+          powerFactor: r.powerFactor, reactivePowerKvar: r.reactivePowerKvar,
+          apparentPowerKva: r.apparentPowerKva,
+          phaseAVoltageV: r.phaseAVoltageV, phaseBVoltageV: r.phaseBVoltageV, phaseCVoltageV: r.phaseCVoltageV,
+          phaseACurrentA: r.phaseACurrentA, phaseBCurrentA: r.phaseBCurrentA, phaseCCurrentA: r.phaseCCurrentA,
+          socPct: r.socPct, batteryPowerKw: r.batteryPowerKw,
+          panelTempC: r.panelTempC, ambientTempC: r.ambientTempC, irradianceWm2: r.irradianceWm2,
+          gridAvailable: r.gridAvailable, faultType: r.faultType,
+          generationKw: r.generationKw, loadKw: r.loadKw,
         }));
         const inserted = await readingsModel.insertBatch(rows);
         return res.status(201).json({ inserted: inserted.length });

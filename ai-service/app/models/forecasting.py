@@ -26,6 +26,16 @@ except ImportError:
 
 
 def _daily_totals(readings: list[dict]) -> pd.DataFrame:
+    # A brand-new site with zero ingested readings hits this with readings=[].
+    # pd.DataFrame([]) has no columns at all, so df["ts"] below raised an
+    # unhandled KeyError: 'ts' rather than falling through to the cold-start
+    # fallback in forecast_demand() - found by running this against a
+    # never-seen site rather than only against seeded history. Short-circuit
+    # to an empty, correctly-shaped frame so len(daily) == 0 flows into
+    # _flat_average_fallback() the same way a too-short (but non-empty)
+    # history already does.
+    if not readings:
+        return pd.DataFrame(columns=["ds", "y"])
     df = pd.DataFrame(readings)
     df["ts"] = pd.to_datetime(df["ts"])
     df["date"] = df["ts"].dt.date
